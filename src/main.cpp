@@ -128,6 +128,10 @@ int main(int argc, char* argv[]) {
     QSettings st;
     setCurrentTheme(st.value("theme", "mint").toString());
     setAccentColor(st.value("accent").toString());
+    // 1.20: Stil wie das System; bisher gab es nur das alte Aussehen, also bekommen alle einmalig "Automatisch"
+    setLook(st.value("look", "auto").toString());
+    if (!qEnvironmentVariable("VIDLINE_LOOK").isEmpty()) setLook(qEnvironmentVariable("VIDLINE_LOOK"));  // Tests/Bilder
+    applyAppStyle(currentTheme());
     app.setStyleSheet(buildStyleSheet(currentTheme()));
 
     QString lang = st.value("language").toString();
@@ -163,6 +167,7 @@ int main(int argc, char* argv[]) {
     // Entwickler-Tests 1.17: Spuren, Export-Vorlagen, Untertitel (Exit-Code 1 bei Fehlern)
     if (args.size() > 2 && args[1] == "--lookshots") QTimer::singleShot(300, &w, [&w, d = args[2]] { w.lookShots(d); });
     if (args.size() > 2 && args[1] == "--trackstest") QTimer::singleShot(300, &w, [&w, d = args[2]] { w.tracksTest(d); });
+    if (args.size() > 2 && args[1] == "--looktest") QTimer::singleShot(300, &w, [&w, d = args[2]] { w.lookTest(d); });
     if (args.size() > 2 && args[1] == "--presettest") QTimer::singleShot(300, &w, [&w, d = args[2]] { w.presetTest(d); });
     if (args.size() > 2 && args[1] == "--subtest")
         QTimer::singleShot(300, &w, [&w, d = args[2], online = args.contains("--online")] { w.subtitleTest(d, online); });

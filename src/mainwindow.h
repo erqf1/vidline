@@ -122,6 +122,7 @@ public:
     void tracksTest(const QString& dir);
     void lookShots(const QString& dir);
     void presetTest(const QString& dir);
+    void lookTest(const QString& dir);  // Stil wie das System und zurück zu Klassisch
 
 protected:
     void resizeEvent(QResizeEvent*) override;

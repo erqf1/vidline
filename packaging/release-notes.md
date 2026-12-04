@@ -1,8 +1,7 @@
-**Vidline 1.19.0**
+**Vidline 1.20.0**
 
-- **Mit dem System starten** (Einstellungen, standardmäßig aus): Vidline startet beim Anmelden unsichtbar im Hintergrund, mit Symbol im Infobereich. Ein Doppelklick auf ein Video öffnet es dann sofort im schon geladenen Vidline.
-- Solange die Einstellung an ist, versteckt Schließen Vidline nur (die Wiedergabe hält an). Beenden geht über das Symbol im Infobereich.
-- Ist sie aus, bleibt alles wie vorher.
+- **Sieht aus wie dein System:** Einstellungen → Stil: Automatisch (unter Windows wie ein Windows-11-Programm, unter Linux im GNOME-Stil), Windows 11, GNOME oder **Klassisch (altes Design)** – wechselt sofort.
+- Dazu aus 1.19.0: **Mit dem System starten** (standardmäßig aus) – Vidline startet beim Anmelden unsichtbar, ein Doppelklick auf ein Video öffnet es sofort.
 
 Alle Änderungen: https://mert.win/vid/changelog.html
 

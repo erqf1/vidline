@@ -1,0 +1,71 @@
+name: Website-Bilder (Windows 11)
+
+# Nimmt die Bilder für mert.win/vid unter Windows im Stil Windows 11 auf (Qt-Stil windows11, über den
+# Look-Test) und legt sie als WebP unter website-updates/img-windows/ auf dem Branch ab. Baut und veröffentlicht nichts.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["systemlook"]
+    paths: ["src/selftests.cpp", "src/theme.cpp", ".github/workflows/siteshots-windows.yml"]
+
+permissions:
+  contents: write
+
+env:
+  QT_VERSION: '6.8.3'
+
+concurrency:
+  group: siteshots-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: win64_msvc2022_64
+          modules: qtmultimedia
+          cache: true
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Bauen
+        shell: bash
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$QT_ROOT_DIR"
+          cmake --build build --parallel
+      - name: ffmpeg und Qt neben das Programm
+        shell: bash
+        run: |
+          python -m pip install -q imageio-ffmpeg pillow
+          FF=$(python -c "import imageio_ffmpeg as i;print(i.get_ffmpeg_exe())")
+          cp "$FF" build/ffmpeg.exe
+          windeployqt --no-translations build/Vidline.exe
+      - name: Look-Test mit Bildern (unsichtbar)
+        shell: bash
+        run: |
+          S="$PWD/out/settings"; mkdir -p "$S/WSoftware"
+          printf '[General]\nlanguage=de\n' > "$S/WSoftware/VideoEditor.ini"
+          W() { cygpath -w "$1"; }
+          pwsh -NoProfile -Command "\$env:VIDLINE_SETTINGS='$(W "$S")'; \$env:VIDLINE_DATA='$(W "$PWD/out/data")'; \$p = Start-Process -FilePath '$(W "$PWD/build/Vidline.exe")' -ArgumentList '--looktest','$(W "$PWD/out")' -Wait -PassThru; exit \$p.ExitCode" || true
+          cat out/stil-ergebnis.txt
+      - name: Bilder committen
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/img"
+          python -c "import os; from PIL import Image; [Image.open(os.path.join('out', n)).convert('RGB').save(os.path.join(os.environ['RUNNER_TEMP'], 'img', n[:-4] + '.webp'), 'WEBP', quality=86, method=6) for n in os.listdir('out') if n.startswith('stil-') and n.endswith('.png')]"
+          cp out/stil-ergebnis.txt "$RUNNER_TEMP/img/"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard FETCH_HEAD
+            rm -rf website-updates/img-windows && mkdir -p website-updates/img-windows
+            cp "$RUNNER_TEMP"/img/* website-updates/img-windows/
+            git add -A website-updates/img-windows
+            git diff --cached --quiet || git commit -q -m "Website-Bilder (Windows 11) neu aufgenommen"
+            git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 5
+          done
+          exit 1

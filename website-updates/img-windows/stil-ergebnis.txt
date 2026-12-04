@@ -1,0 +1,12 @@
+ok   Ohne gespeicherten Stil: Automatisch (bisher gab es nur das alte Aussehen) (auto)
+ok   Automatisch: Windows 11 unter Windows, GNOME unter Linux
+ok   Klassisch: Qt-Stil wie beim Start, kein System-Stylesheet (windows11 / windows11)
+ok   Windows 11: Qt-Stil windows11 (bzw. windowsvista vor Qt 6.7) (windows11)
+ok   Windows 11: Segoe UI Variable, Mica-Grau, Karten Radius 8
+ok   GNOME: Fusion mit Adwaita-Farben, flache Knöpfe
+ok   GNOME hell: Fenster #fafafb
+ok   Design Ozean behält seine Farben, bekommt aber Schrift und Formen
+ok   Windows XP bleibt unverändert
+ok   Einstellung Stil mit 4 Möglichkeiten, Klassisch dabei
+ok   Zurück zum alten Design: Stil Klassisch sofort, Qt-Stil und Stylesheet wie vorher
+11 Prüfungen, 0 fehlgeschlagen

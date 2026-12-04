@@ -56,6 +56,7 @@ public:
 signals:
     void languageChanged(const QString& code);
     void themeChanged(const QString& id);
+    void lookChanged(const QString& look);  // auto | fluent | adwaita | classic
     void accentChanged(const QString& color);  // leer = Farbe des Designs
     void checkUpdates();
     void openPlugins();
@@ -63,8 +64,8 @@ signals:
 private:
     void retranslate();
     void markAccent();  // gewählte Farbe umranden
-    QLabel *lblLang_, *lblTheme_, *lblAccent_, *lblIcons_ = nullptr;
-    QComboBox *lang_, *theme_, *icons_ = nullptr;
+    QLabel *lblLang_, *lblTheme_, *lblLook_, *lblAccent_, *lblIcons_ = nullptr;
+    QComboBox *lang_, *theme_, *look_, *icons_ = nullptr;
     QPushButton *ok_, *update_, *keys_, *plugins_, *defaults_, *accentDefault_, *accentCustom_;
     QCheckBox* autostart_ = nullptr;
     QLabel* autostartHint_ = nullptr;

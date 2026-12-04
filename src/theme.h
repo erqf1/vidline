@@ -23,6 +23,19 @@ void setCurrentTheme(const QString& id);
 void setAccentColor(const QString& color);
 QString accentColor();
 const QList<QColor>& accentChoices();
+// Stil wie das System (1.20): Windows 11 (Fluent) bzw. GNOME (libadwaita); classic = bisheriges Aussehen.
+// auto ergibt Fluent unter Windows, Adwaita unter Linux, sonst Classic. Systemfarben bekommen die Designs Mint und
+// Hell; Studio, Ozean, Violett und Sunset behalten ihre Farben (nur Schrift und Formen); XP, Terminal, Minimal und
+// Acryl bleiben, wie sie sind.
+enum class Skin { Classic, Fluent, Adwaita };
+Skin skinFor(const QString& look);
+void setLook(const QString& look);  // auto | fluent | adwaita | classic
+QString look();
+Skin currentSkin();          // für das aktuelle Design wirksam (Classic bei XP/Terminal/Minimal/Acryl)
+// Qt-Stil und Palette: windows11 (Qt >= 6.7, sonst windowsvista) bzw. Fusion; Classic stellt den ursprünglichen her
+void applyAppStyle(const Theme& t);
+QString originalStyleName();
+QString currentStyleName();
 QString buildStyleSheet(const Theme& t);
 // Weichzeichnen: dreimal Kastenfilter in beide Richtungen, Radius r in Pixeln
 QImage softBlur(const QImage& src, int r);

@@ -1,6 +1,7 @@
 name: Tests
 
-# Unsichtbare Tests (offscreen) auf allen Systemen: Spuren, Export-Vorlagen (echte Exporte) und Untertitel (ohne Netz)
+# Unsichtbare Tests (offscreen) auf allen Systemen: Spuren, Export-Vorlagen (echte Exporte), Untertitel (ohne Netz)
+# und Stil wie das System (Windows 11 / GNOME / zurück zu Klassisch)
 on:
   push:
     branches: ['**']
@@ -73,7 +74,7 @@ jobs:
             macOS) APP=build/Vidline.app/Contents/MacOS/Vidline ;;
           esac
           fail=0
-          for t in trackstest presettest subtest; do
+          for t in trackstest presettest subtest looktest; do
             S="$PWD/test-out/settings-$t"
             mkdir -p "$S/WSoftware" test-out
             printf '[General]\nlanguage=de\n' > "$S/WSoftware/VideoEditor.ini"
@@ -89,7 +90,7 @@ jobs:
             echo "::endgroup::"
           done
           for f in test-out/*-ergebnis.txt; do echo "== $f"; cat "$f"; done
-          ls test-out/*-ergebnis.txt | wc -l | grep -q 3 || { echo "::error::nicht alle Ergebnisse da"; fail=1; }
+          ls test-out/*-ergebnis.txt | wc -l | grep -q 4 || { echo "::error::nicht alle Ergebnisse da"; fail=1; }
           exit $fail
       - uses: actions/upload-artifact@v4
         if: always()

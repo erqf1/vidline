@@ -23,6 +23,7 @@ A fast video and music player with editing built in. Open a video (or a music fi
 - **Checks for updates** and installs them on request (or ignore a version).
 - **Fullscreen** with `F11`, click the video to pause, arrow keys jump 5 seconds.
 - **12 languages** and twelve themes: Mint, Studio, Ocean, Violet, Sunset, Light, the calm Minimal style (dark and light), Acrylic (smoke in your accent colour and matte glass, dark and light), Windows XP Luna and Terminal – plus any accent color you like.
+- **Looks like your system.** Settings → Style: Automatic (Windows 11 look on Windows with the Qt style windows11 and Segoe UI Variable, GNOME look on Linux with libadwaita colours and flat buttons), Windows 11, GNOME or **Classic (old design)** – switches instantly. Mint and Light take the system colours, the other themes keep theirs; XP, Terminal, Minimal and Acrylic stay as they are.
 - Uses your GPU encoder when available (NVENC, Quick Sync, AMF, VideoToolbox), otherwise x264.
 
 ## Download

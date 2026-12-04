@@ -1250,6 +1250,7 @@ QIcon MainWindow::themedIcon(Ic ic, const QColor& normal, const QColor& checked)
 
 void MainWindow::applyTheme() {
     const Theme& th = currentTheme();
+    applyAppStyle(th);
     qApp->setStyleSheet(buildStyleSheet(th));
     // ausgewählte Knöpfe: YouTube-Stil = helle Fläche (Symbol in Hintergrundfarbe), sonst Akzentfläche
     const QColor onColor = th.yt ? th.bg : th.accentText;
@@ -1673,6 +1674,11 @@ void MainWindow::openSettings() {
     });
     connect(&dlg, &SettingsDialog::checkUpdates, this, [this] { updater_->check(true); });
     connect(&dlg, &SettingsDialog::openPlugins, this, &MainWindow::openPlugins);
+    connect(&dlg, &SettingsDialog::lookChanged, this, [this](const QString& l) {
+        setLook(l);
+        QSettings().setValue("look", l);
+        applyTheme();
+    });
     connect(&dlg, &SettingsDialog::themeChanged, this, [this](const QString& id) {
         setCurrentTheme(id);
         QSettings().setValue("theme", id);
