@@ -1,0 +1,59 @@
+ok   Testvideo 1280×720, 3 s
+ok   Bitrate aus Länge: 10 MB / 60 s, 96 kbit/s Ton (1170)
+ok   Bildfläche bei Rand 16:9 -> 9:16
+ok   Bildfläche bei Zuschnitt 16:9 -> 9:16
+ok   Gleiches Seitenverhältnis: keine Umrechnung
+ok   Discord 10 MB, 10 min: kleinere Auflösung, 30 fps (426×240 40 kbit/s)
+ok   Discord 10 MB, 1 h: als zu lang erkannt
+ok   Discord 10 MB, 20 s: 720p (3704)
+ok   Eigene Vorlage gespeichert und gelesen
+ok   Gleicher Name überschreibt
+ok   JSON hin und zurück
+ok   Unsinn im JSON wird begrenzt
+ok   Eigene Vorlage gelöscht
+ok   Video geladen
+ok   TikTok, Reels, Shorts (9:16): Export (0.4 s)
+ok   TikTok, Reels, Shorts (9:16): Auflösung 1080×1920 (1080×1920)
+ok   TikTok, Reels, Shorts (9:16): Länge (3)
+    TikTok, Reels, Shorts (9:16): 0.52 MB
+ok   TikTok mit schwarzem Rand: oben schwarz, Mitte Bild
+ok   YouTube 1080p: Export (0.5 s)
+ok   YouTube 1080p: Auflösung 1920×1080 (1920×1080)
+ok   YouTube 1080p: Länge (3)
+    YouTube 1080p: 2.49 MB
+ok   YouTube 4K: Export (1.4 s)
+ok   YouTube 4K: Auflösung 3840×2160 (3840×2160)
+ok   YouTube 4K: Länge (3)
+    YouTube 4K: 6.25 MB
+ok   Discord (unter 10 MB): Export (0.8 s)
+ok   Discord (unter 10 MB): Auflösung 1280×720 (1280×720)
+ok   Discord (unter 10 MB): Länge (3)
+ok   Discord (unter 10 MB): Datei unter 10 MB (5.51 MB)
+ok   Discord Nitro (unter 50 MB): Export (0.8 s)
+ok   Discord Nitro (unter 50 MB): Auflösung 1280×720 (1280×720)
+ok   Discord Nitro (unter 50 MB): Länge (3)
+ok   Discord Nitro (unter 50 MB): Datei unter 50 MB (5.52 MB)
+ok   Instagram (1:1): Export (0.4 s)
+ok   Instagram (1:1): Auflösung 1080×1080 (1080×1080)
+ok   Instagram (1:1): Länge (3)
+    Instagram (1:1): 1.04 MB
+ok   GIF (480 px): Export (0.3 s)
+ok   GIF (480 px): Auflösung 480×270 (480×270)
+ok   GIF (480 px): Länge (3)
+    GIF (480 px): 0.52 MB
+ok   GIF-Datei
+ok   TikTok zugeschnitten: 1080×1920, oben Bild (Helligkeit oben 127)
+ok   TikTok unscharfer Rand: 1080×1920, oben nicht schwarz (Helligkeit oben 115)
+ok   2-Pass: höchstens 1 MB bei schwerem Rauschen (667044 Bytes)
+FEHL 2-Pass: Größe gut ausgenutzt (≥ 75 %) (67 %)
+ok   Dialog Discord: Grenze 10 MB angezeigt (Ungefähre Dateigröße: 9,6 MB
+Höchstens 10 MB · 1487 kbit/s · 2 Durchgänge
+1280 × 720 · 16:9 · 30 fps)
+ok   Dialog TikTok: 1080 × 1920 · 9:16 (Ungefähre Dateigröße: 1,2 MB
+1080 × 1920 · 9:16 · 30 fps
+Größer als das Original (wird hochskaliert)
+Unscharfer Rand)
+ok   Dialog TikTok: Optionen = Vorlage
+ok   Dialog 4K: Hinweis hochskaliert
+ok   Eigene Einstellungen: wie bisher
+48 Prüfungen, 1 fehlgeschlagen

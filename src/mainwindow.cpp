@@ -17,6 +17,7 @@
 #include <QVariantAnimation>
 #include <QApplication>
 #include <QCloseEvent>
+#include <QShowEvent>
 #include <QDir>
 #include <QDragEnterEvent>
 #include <QFileDialog>
@@ -1530,16 +1531,76 @@ MainWindow::~MainWindow() {
 
 void MainWindow::closeEvent(QCloseEvent* e) {
     // Mit dem System starten: nur verstecken (Wiedergabe anhalten), damit das nächste Video sofort aufgeht
+    // Dabei alle Dateien freigeben, sonst lassen sie sich nicht löschen oder verschieben, solange Vidline im Hintergrund läuft.
     if (Background* bg = Background::instance(); bg && bg->closeHides() && !exportProc_) {
-        player_->pause();
-        for (auto& [id, ap] : audioPlayers_) ap.p->pause();
-        for (auto& [id, op] : ovPlayers_) op.p->pause();
         hide();
+        parkFiles();
         e->ignore();
         return;
     }
     if (exportProc_) exportProc_->kill();
     QMainWindow::closeEvent(e);
+}
+
+void MainWindow::parkFiles() {
+    if (parked_) return;
+    player_->stop();
+    player_->setSource(QUrl());
+    for (auto& [id, ap] : audioPlayers_) {
+        ap.p->stop();
+        ap.p->setSource(QUrl());
+    }
+    for (auto& [id, op] : ovPlayers_) {
+        op.p->stop();
+        op.p->setSource(QUrl());
+    }
+    loadedSrc_ = -1;
+    pending_ = false;
+    parked_ = true;
+}
+
+void MainWindow::showEvent(QShowEvent* e) {
+    QMainWindow::showEvent(e);
+    // erst nach dem Zeigen: kommt gleich ein neues Video (Doppelklick), wird das alte gar nicht erst geladen
+    if (parked_) QTimer::singleShot(0, this, [this] { unparkFiles(); });
+}
+
+void MainWindow::unparkFiles() {
+    if (!parked_ || !isVisible()) return;
+    parked_ = false;
+    if (pr_.sources.isEmpty()) return;
+    bool gone = false;
+    for (const Source& s : pr_.sources) gone = gone || !QFileInfo::exists(s.path);
+    for (const AudioClip& a : pr_.audios) gone = gone || !QFileInfo::exists(a.path);
+    for (const Item& c : pr_.items) gone = gone || (c.kind == Item::Video && !QFileInfo::exists(c.path));
+    if (gone) {
+        // inzwischen gelöscht oder verschoben: leer anfangen statt eines kaputten Projekts
+        resetProject();
+        setWindowTitle("Vidline");
+        view_->setAmbient(QImage());
+        audioShown_.clear();
+        btnTags_->hide();
+        view_->setAudioInfo(QString());
+        rebuildOverlays();
+        refreshInspector();
+        timeline_->relayout();
+        updateUi();
+        barShown_ = false;
+        showBar();
+        return;
+    }
+    for (auto& [id, ap] : audioPlayers_)
+        if (const AudioClip* a = pr_.audio(id)) ap.p->setSource(playUrl(a->path));
+    for (auto& [id, op] : ovPlayers_)
+        if (const Item* c = pr_.item(id)) {
+            op.p->setSource(playUrl(c->path));
+            op.p->pause();
+        }
+    if (pr_.pieces.isEmpty()) {  // noch beim Laden versteckt: einfach neu öffnen
+        if (pr_.sources.size() == 1) openFile(pr_.sources.front().path);
+        return;
+    }
+    seek(t_);
 }
 
 void MainWindow::fitView() {
@@ -1692,9 +1753,9 @@ void MainWindow::openSettings() {
     applyShortcuts();
 }
 
-void MainWindow::openFile(const QString& path) {
-    trace("openFile");
-    ++opened_;
+// Alles schließen: Player leeren, Projekt zurücksetzen
+void MainWindow::resetProject() {
+    parked_ = false;
     player_->stop();
     for (auto& [id, ap] : audioPlayers_) { ap.p->stop(); ap.p->deleteLater(); ap.out->deleteLater(); }
     audioPlayers_.clear();
@@ -1712,10 +1773,6 @@ void MainWindow::openFile(const QString& path) {
     setTool(0);
     setBoost(false);
     pr_ = Project();
-    Source s;
-    s.path = path;
-    s.video = mediaKindOf(path) != MediaKind::Audio;
-    pr_.sources.push_back(s);
     undo_.clear();
     redo_.clear();
     t_ = 0;
@@ -1723,13 +1780,24 @@ void MainWindow::openFile(const QString& path) {
     selPiece_ = -1;
     selItem_ = 0;
     selAudio_ = 0;
-    loading_ = true;
+    loading_ = false;
     canvasSet_ = false;
     loadedSrc_ = 0;
     pending_ = false;
     scrubbing_ = false;
     fsHint_->hide();
     lblHint_->hide();
+}
+
+void MainWindow::openFile(const QString& path) {
+    trace("openFile");
+    ++opened_;
+    resetProject();
+    Source s;
+    s.path = path;
+    s.video = mediaKindOf(path) != MediaKind::Audio;
+    pr_.sources.push_back(s);
+    loading_ = true;
     setWindowTitle(QFileInfo(path).fileName());
     // Tondatei: wie ein Musik-Player (Cover verschwommen im Hintergrund, klein unten links, Titel daneben)
     view_->setAmbient(QImage());  // kein Licht vom vorherigen Video
@@ -4496,9 +4564,43 @@ void MainWindow::autostartTest(const QString& dir) {
                 check("… Fenster kommt nach vorn und das Video ist sofort offen", isVisible() && bg->revealed && opened,
                       pr_.sources.empty() ? QString("nichts offen") : pr_.sources.front().path);
                 grab().save(dir + "/autostart-fenster.png");
-                autostart::setOn(false);
-                check("Aus: Eintrag, Symbol und Übergabe wieder weg", !autostart::isOn() && !autostart::entryExists() && !bg->hasTray() && !bg->listening());
-                finish();
+                // Geschlossen (= versteckt) darf Vidline keine Datei festhalten: echtes Video öffnen, schließen, umbenennen/löschen
+                const QString real = QDir(dir).filePath("gesperrt.mp4");
+                const QString moved = real + ".weg";
+                QFile::remove(real);
+                QFile::remove(moved);
+                QProcess mk;
+                mk.start(ffmpegPath(), {"-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=320x240:r=25:d=3", "-c:v", "mpeg4", real});
+                mk.waitForFinished(60000);
+                openFile(real);
+                QTimer::singleShot(2000, this, [=] {
+                    const bool loaded = !pr_.pieces.isEmpty();
+                    const bool lockedBefore = !QFile::rename(real, moved);
+                    if (!lockedBefore) QFile::rename(moved, real);
+                    close();
+                    QTimer::singleShot(600, this, [=] {
+                        const bool freed = QFile::rename(real, moved) && QFile::rename(moved, real);
+                        check("Video öffnen und schließen: Datei ist frei (umbenennen/löschen geht)", loaded && freed && !isVisible(),
+                              QString("geladen %1, offen gesperrt %2").arg(loaded).arg(lockedBefore));
+                        bg->reveal();
+                        QTimer::singleShot(2000, this, [=] {
+                            check("Wieder öffnen über das Symbol: dasselbe Video ist wieder geladen",
+                                  isVisible() && !pr_.pieces.isEmpty() && !pr_.sources.isEmpty() && QFileInfo(pr_.sources.front().path) == QFileInfo(real) && !player_->source().isEmpty());
+                            close();
+                            QTimer::singleShot(600, this, [=] {
+                                const bool removed = QFile::remove(real);
+                                bg->reveal();
+                                QTimer::singleShot(800, this, [=] {
+                                    check("Im Hintergrund gelöscht, dann geöffnet: leer statt kaputt", removed && pr_.sources.isEmpty() && pr_.pieces.isEmpty() && windowTitle() == "Vidline",
+                                          QString("gelöscht %1, Titel %2").arg(removed).arg(windowTitle()));
+                                    autostart::setOn(false);
+                                    check("Aus: Eintrag, Symbol und Übergabe wieder weg", !autostart::isOn() && !autostart::entryExists() && !bg->hasTray() && !bg->listening());
+                                    finish();
+                                });
+                            });
+                        });
+                    });
+                });
             });
         });
         p2->start(QCoreApplication::applicationFilePath(), {video});

@@ -1,0 +1,34 @@
+ok   Testvideos erzeugt
+ok   Alte Projekte: Export-Befehle unverändert wie in 1.16 (6/6)
+ok   Video geladen
+ok   Neue Projekte: Spuren V1 und A1
+ok   Spurköpfe sichtbar
+ok   Overlay-Video auf V2 (Spur V2, t0 1)
+ok   Overlay-Video bis Videoende gekürzt (4)
+ok   Player für das Overlay-Video
+ok   Bild auf V3
+ok   Musik auf A1
+ok   Überlappender Ton bekommt eine eigene Spur A2
+ok   Zeilen: V1, V2, V3, A1, A2 (MVVAA)
+ok   Ton-Clip auf A1 verschieben
+ok   Rückgängig: wieder auf A2
+ok   Wiederholen: wieder auf A1
+ok   Bild auf eine neue Video-Spur
+ok   Rückgängig: Bild wieder auf V3, Spur weg
+ok   Teilen: zwei Abschnitte
+ok   Abschnitt 2 auf V2 legen
+ok   …als Video mit gleicher Quelle und Startpunkt (2)
+ok   Zurück ins Hauptvideo (4)
+ok   Rückgängig bis vor dem Teilen
+ok   Solo A2: nur A2 hörbar
+ok   Stumm A1, A2 auf 50 %
+ok   Export mit 3 Video- und 2 Ton-Spuren
+ok   Export: 640×360, 4 s, mit Ton (640×360 4 s)
+ok   Bild-im-Bild erst ab 1 s (#404040)
+ok   Bild-im-Bild rot unten rechts bei 2 s (#fc0000)
+ok   Logo mit 50 % Deckkraft über Grau (#1f1ea0)
+ok   Hauptvideo frei an anderer Stelle (#404040)
+ok   Mischung enthält Hauptvideo, Musik und Sprache (220 Hz -24.1 dB, 440 Hz -24.1 dB, 1500 Hz -24.1 dB)
+ok   Solo A2: nur die Sprache (1500 Hz -24.1 dB, 220 Hz -58.8 dB, 440 Hz -52.1 dB)
+ok   Alle Spuren stumm: Stille
+33 Prüfungen, 0 fehlgeschlagen

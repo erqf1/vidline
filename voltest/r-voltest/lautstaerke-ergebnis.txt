@@ -1,0 +1,15 @@
+ok   Start bei 100 % (1)
+ok   Regler in der Abspielleiste sichtbar
+ok   Regler auf 40 %: Player leiser (0.4)
+ok   Vollbild-Regler zieht mit
+ok   Pfeil runter: 35 % (0.35)
+ok   Pfeil hoch: 45 % (0.45)
+ok   M: stumm
+ok   M nochmal: wieder 45 %
+ok   Klick aufs Symbol: stumm
+ok   Liste behält die Pfeiltasten (0.45)
+ok   Höchstens 100 %
+ok   Auf 0: Symbol stumm, Player still
+ok   Stumm aufheben bei 0: 50 % (0.5)
+ok   Nichts gespeichert (Neustart = 100 %)
+14 Prüfungen, 0 fehlgeschlagen

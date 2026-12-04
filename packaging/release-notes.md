@@ -1,7 +1,6 @@
-**Vidline 1.20.0**
+**Vidline 1.20.1**
 
-- **Sieht aus wie dein System:** Einstellungen → Stil: Automatisch (unter Windows wie ein Windows-11-Programm, unter Linux im GNOME-Stil), Windows 11, GNOME oder **Klassisch (altes Design)** – wechselt sofort.
-- Dazu aus 1.19.0: **Mit dem System starten** (standardmäßig aus) – Vidline startet beim Anmelden unsichtbar, ein Doppelklick auf ein Video öffnet es sofort.
+- **Dateien bleiben nicht mehr gesperrt:** Mit „Mit dem System starten“ hat Schließen das Video nur versteckt und die Datei offen gelassen – Löschen oder Verschieben ging dann nicht („in Vidline geöffnet“). Jetzt gibt Vidline beim Schließen alle Dateien frei und lädt das Video beim nächsten Öffnen wieder, falls es noch da ist.
 
 Alle Änderungen: https://mert.win/vid/changelog.html
 

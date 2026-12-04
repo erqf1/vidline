@@ -130,6 +130,10 @@ protected:
     void dragEnterEvent(QDragEnterEvent*) override;
     void dropEvent(QDropEvent*) override;
     void closeEvent(QCloseEvent*) override;
+    void showEvent(QShowEvent*) override;
+    void resetProject();             // alles schließen, Player leeren (vor dem Öffnen / wenn Dateien weg sind)
+    void parkFiles();                // im Hintergrund: alle Dateien freigeben
+    void unparkFiles();              // wieder sichtbar: Dateien neu laden, falls noch da
 
 private:
     struct BtnSpec {
@@ -324,6 +328,7 @@ private:
     bool playKeyDown_ = false, boosted_ = false;
     double boost_ = 1.0;
     bool scrubbing_ = false, scrubResume_ = false;
+    bool parked_ = false;            // versteckt, Dateien freigegeben (Mit dem System starten)
     bool silent_ = false;            // Entwickler-Tests: nie Ton
     bool fontsReady_ = false, editData_ = false;
     QStringList pendingBinThumbs_;   // Vorschaubilder im Medien-Panel erst beim Bearbeiten holen
