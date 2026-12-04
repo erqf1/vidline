@@ -76,6 +76,7 @@ public:
     void fsShots(const QString& dir);      // Entwickler-Test: Vollbild-Steuerung ein-/ausblenden
     void volumeTest(const QString& dir);                          // Entwickler-Test: Lautstärkeregler
     void videoDownloadTest(const QString& dir, const QString& url);  // Entwickler-Test: Video-Download-Plugin
+    void autostartTest(const QString& dir);                       // Entwickler-Test: Mit dem System starten
     // Lautstärke für alles (Video, Musik, Ton-Clips). Wird nicht gespeichert: jeder Start beginnt bei 100 %.
     void setMasterVolume(double v, bool hint = false);
     void toggleMute();

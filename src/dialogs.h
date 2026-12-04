@@ -66,6 +66,8 @@ private:
     QLabel *lblLang_, *lblTheme_, *lblAccent_, *lblIcons_ = nullptr;
     QComboBox *lang_, *theme_, *icons_ = nullptr;
     QPushButton *ok_, *update_, *keys_, *plugins_, *defaults_, *accentDefault_, *accentCustom_;
+    QCheckBox* autostart_ = nullptr;
+    QLabel* autostartHint_ = nullptr;
     QList<QPushButton*> swatches_;
 };
 

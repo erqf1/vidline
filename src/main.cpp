@@ -9,11 +9,13 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QElapsedTimer>
+#include <QFileInfo>
 #include <QFileOpenEvent>
 #include <QGuiApplication>
 #include <QSettings>
 #include <QSlider>
 #include <QTimer>
+#include "autostart.h"
 #include "dialogs.h"
 #include "fileicons.h"
 #include "i18n.h"
@@ -101,6 +103,24 @@ int main(int argc, char* argv[]) {
     QCoreApplication::setApplicationName("VideoEditor");
     QGuiApplication::setApplicationDisplayName("Vidline");
 
+    // Mit dem System starten: Läuft Vidline schon im Hintergrund, öffnet es die Datei sofort und dieser Start endet hier.
+    // Beim Anmelden (--hidden) bleibt ein schon laufendes Vidline einfach still. Entwickler-Tests (--…) nie weitergeben.
+    const QStringList startArgs = app.arguments();
+    const bool hidden = autostart::hiddenStart(startArgs);
+    if (autostart::isOn()) {
+        QStringList files;
+        bool dev = false;
+        for (int i = 1; i < startArgs.size(); ++i) {
+            if (startArgs[i] == "--hidden") continue;
+            if (startArgs[i].startsWith("--")) {
+                dev = true;
+                break;
+            }
+            files << startArgs[i];
+        }
+        if (!dev && autostart::forwardToRunning(files, hidden && files.isEmpty())) return 0;
+    }
+
     QIcon appIcon;
     for (int s : {16, 24, 32, 48, 64, 128, 256}) appIcon.addPixmap(makeAppPixmap(s));
     app.setWindowIcon(appIcon);
@@ -120,7 +140,9 @@ int main(int argc, char* argv[]) {
     setLanguage(lang);
 
     MainWindow w;
-    w.show();
+    if (!hidden) w.show();  // beim Anmelden unsichtbar: alles geladen, Fenster erst bei Bedarf
+    autostart::ensureEntry();
+    new Background(&w, [&w](const QString& p) { w.openFile(p); }, hidden);
     QTimer::singleShot(3000, &w, [] { syncFileIcons(); });  // Dateisymbole hell/dunkel (Windows, installiert)
     QTimer::singleShot(0, &w, [] { extern void vidlineTrace(const char*); vidlineTrace("window shown"); });
     app.window = &w;
@@ -129,6 +151,7 @@ int main(int argc, char* argv[]) {
     const QStringList args = app.arguments();
     // Musik ist seit 1.18.0 die eigene App Tuneline: einmal Bescheid sagen (nicht bei Entwickler-Tests)
     if (!args.join(' ').contains("--")) QTimer::singleShot(1500, &w, [&w] { showTunelineHint(&w); });
+    if (args.size() > 2 && args[1] == "--autostarttest") QTimer::singleShot(400, &w, [&w, d = args[2]] { w.autostartTest(d); });
     if (args.size() > 1 && !args[1].startsWith("--"))
         QTimer::singleShot(0, &w, [&w, path = args[1]] { w.openFile(path); });
     if (args.size() > 3 && args[2] == "--shots") w.selfShots(args[3]);

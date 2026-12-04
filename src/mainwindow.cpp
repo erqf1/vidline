@@ -1,4 +1,7 @@
 #include "mainwindow.h"
+#include "autostart.h"
+#include <QProcess>
+#include <QRegularExpression>
 
 #include <QAction>
 #include <QButtonGroup>
@@ -1525,6 +1528,15 @@ MainWindow::~MainWindow() {
 }
 
 void MainWindow::closeEvent(QCloseEvent* e) {
+    // Mit dem System starten: nur verstecken (Wiedergabe anhalten), damit das nächste Video sofort aufgeht
+    if (Background* bg = Background::instance(); bg && bg->closeHides() && !exportProc_) {
+        player_->pause();
+        for (auto& [id, ap] : audioPlayers_) ap.p->pause();
+        for (auto& [id, op] : ovPlayers_) op.p->pause();
+        hide();
+        e->ignore();
+        return;
+    }
     if (exportProc_) exportProc_->kill();
     QMainWindow::closeEvent(e);
 }
@@ -4406,4 +4418,84 @@ void MainWindow::videoDownloadTest(const QString& dir, const QString& url) {
         });
         });
     });
+}
+
+// ---------------------------------------------------------------- Entwickler-Test: Mit dem System starten (1.19)
+// Aufruf: VIDLINE_SETTINGS=<ordner> Vidline --autostarttest <ordner>. Der Eintrag landet nur in <ordner>/autostart,
+// es erscheint kein Symbol in der Taskleiste, der echte Autostart bleibt unberührt. Startet Vidline zweimal neu
+// (einmal mit --hidden, einmal mit einer Datei) und prüft, dass beide sofort an dieses Vidline abgeben.
+void MainWindow::autostartTest(const QString& dir) {
+    silent_ = true;
+    audio_->setMuted(true);
+    QDir().mkpath(dir);
+    auto r = std::make_shared<QStringList>();
+    auto fails = std::make_shared<int>(0);
+    auto check = [r, fails](const QString& name, bool ok, const QString& info = QString()) {
+        *r << QString("%1 %2%3").arg(ok ? "ok  " : "FEHL", name, info.isEmpty() ? QString() : " (" + info + ")");
+        *fails += !ok;
+    };
+    auto finish = [r, fails, dir] {
+        QFile f(dir + "/autostart-ergebnis.txt");
+        f.open(QIODevice::WriteOnly | QIODevice::Text);
+        f.write((r->join('\n') + QString("\n%1 Prüfungen, %2 fehlgeschlagen\n").arg(r->size()).arg(*fails)).toUtf8());
+        f.close();
+        QTimer::singleShot(200, qApp, [fails] { QCoreApplication::exit(*fails ? 1 : 0); });
+    };
+    if (!qEnvironmentVariableIsSet("VIDLINE_SETTINGS")) {  // nie mit den echten Einstellungen
+        check("VIDLINE_SETTINGS gesetzt", false);
+        finish();
+        return;
+    }
+    const QString home = QDir(dir).filePath("autostart");
+    qputenv("VIDLINE_AUTOSTART_HOME", home.toUtf8());
+    Background* bg = Background::instance();
+    check("Mit dem System starten: standardmäßig aus", !autostart::isOn() && !autostart::entryExists() && !bg->listening() && !bg->hasTray());
+    autostart::setOn(true);
+    const QString entry = autostart::entryText();
+    const QString exec = entry.section('\n', 3, 3);
+    check("An: Eintrag beim Anmelden startet unsichtbar (--hidden)",
+          autostart::entryExists() && entry.contains(QRegularExpression("^Exec=.*--hidden$", QRegularExpression::MultilineOption)) && entry.contains("Name=Vidline"), exec);
+    check("An: Symbol im Infobereich mit Öffnen und Beenden", bg->hasTray() && bg->trayActions().size() == 2, bg->trayActions().join(", "));
+    check("An: wartet auf Dateien von neuen Starts", bg->listening());
+    close();
+    check("An: Schließen versteckt nur, Vidline läuft weiter", !isVisible());
+    // Zweiter Start beim Anmelden (--hidden): endet sofort, Fenster bleibt versteckt
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert("VIDLINE_AUTOSTART_HOME", home);
+    env.insert("VIDLINE_SETTINGS", qEnvironmentVariable("VIDLINE_SETTINGS"));
+    const QString video = QDir(dir).filePath("sofort offen.mp4");
+    {
+        QFile v(video);
+        v.open(QIODevice::WriteOnly);
+        v.write(QByteArray(1024, '\0'));
+    }
+    auto* p1 = new QProcess(this);
+    p1->setProcessEnvironment(env);
+    auto t1 = std::make_shared<QElapsedTimer>();
+    t1->start();
+    connect(p1, &QProcess::finished, this, [=](int code) {
+        const qint64 ms1 = t1->elapsed();
+        check("Zweiter Start mit --hidden endet sofort", code == 0 && ms1 < 15000, QString("%1 ms").arg(ms1));
+        check("… und das Fenster bleibt versteckt", !isVisible() && !bg->revealed);
+        // Doppelklick auf ein Video: neuer Start gibt die Datei ab, dieses Vidline zeigt sie sofort
+        auto* p2 = new QProcess(this);
+        p2->setProcessEnvironment(env);
+        auto t2 = std::make_shared<QElapsedTimer>();
+        t2->start();
+        connect(p2, &QProcess::finished, this, [=](int code2) {
+            const qint64 ms2 = t2->elapsed();
+            QTimer::singleShot(400, this, [=] {
+                const bool opened = !pr_.sources.empty() && QFileInfo(pr_.sources.front().path) == QFileInfo(video);
+                check("Doppelklick auf ein Video: neuer Start gibt ab und endet", code2 == 0 && ms2 < 15000, QString("%1 ms").arg(ms2));
+                check("… Fenster kommt nach vorn und das Video ist sofort offen", isVisible() && bg->revealed && opened,
+                      pr_.sources.empty() ? QString("nichts offen") : pr_.sources.front().path);
+                grab().save(dir + "/autostart-fenster.png");
+                autostart::setOn(false);
+                check("Aus: Eintrag, Symbol und Übergabe wieder weg", !autostart::isOn() && !autostart::entryExists() && !bg->hasTray() && !bg->listening());
+                finish();
+            });
+        });
+        p2->start(QCoreApplication::applicationFilePath(), {video});
+    });
+    p1->start(QCoreApplication::applicationFilePath(), {"--hidden"});
 }

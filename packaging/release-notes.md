@@ -1,8 +1,8 @@
-**Vidline 1.18.1**
+**Vidline 1.19.0**
 
-- Ruhigere Oberfläche: Knöpfe im Design Minimal sind nicht mehr rund wie Pillen, einheitliche, kleinere Ecken in allen Designs.
-- Musik ohne Cover: schlichte dunkle Fläche statt bunter Farbflecken.
-- Akzentfarben zur Auswahl leicht angepasst (weniger grell).
+- **Mit dem System starten** (Einstellungen, standardmäßig aus): Vidline startet beim Anmelden unsichtbar im Hintergrund, mit Symbol im Infobereich. Ein Doppelklick auf ein Video öffnet es dann sofort im schon geladenen Vidline.
+- Solange die Einstellung an ist, versteckt Schließen Vidline nur (die Wiedergabe hält an). Beenden geht über das Symbol im Infobereich.
+- Ist sie aus, bleibt alles wie vorher.
 
 Alle Änderungen: https://mert.win/vid/changelog.html
 
