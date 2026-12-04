@@ -1,6 +1,6 @@
 ok   Ohne gespeicherten Stil: Automatisch (bisher gab es nur das alte Aussehen) (auto)
 ok   Automatisch: Windows 11 unter Windows, GNOME unter Linux
-ok   Klassisch: Qt-Stil wie beim Start, kein System-Stylesheet (fusion / fusion)
+ok   Klassisch: Qt-Stil wie beim Start, kein System-Stylesheet (windows11 / windows11)
 ok   Windows 11: Qt-Stil windows11 (bzw. windowsvista vor Qt 6.7) (windows11)
 ok   Windows 11: Segoe UI Variable, Mica-Grau, Karten Radius 8
 ok   GNOME: Fusion mit Adwaita-Farben, flache Knöpfe
