@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(Vidline VERSION 1.19.0 LANGUAGES CXX)
+project(Vidline VERSION 1.20.0 LANGUAGES CXX)
 if(WIN32)
     enable_language(RC)
 endif()
@@ -39,6 +39,7 @@ set(VIDLINE_SOURCES
     src/plugins.cpp
     src/videodl.h
     src/videodl.cpp
+    src/autostart.cpp
     src/subtitles.h
     src/subtitles.cpp
     src/presets.h

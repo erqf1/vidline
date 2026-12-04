@@ -1,8 +1,7 @@
-**Vidline 1.18.1**
+**Vidline 1.20.0**
 
-- Ruhigere Oberfläche: Knöpfe im Design Minimal sind nicht mehr rund wie Pillen, einheitliche, kleinere Ecken in allen Designs.
-- Musik ohne Cover: schlichte dunkle Fläche statt bunter Farbflecken.
-- Akzentfarben zur Auswahl leicht angepasst (weniger grell).
+- **Sieht aus wie dein System:** Einstellungen → Stil: Automatisch (unter Windows wie ein Windows-11-Programm, unter Linux im GNOME-Stil), Windows 11, GNOME oder **Klassisch (altes Design)** – wechselt sofort.
+- Dazu aus 1.19.0: **Mit dem System starten** (standardmäßig aus) – Vidline startet beim Anmelden unsichtbar, ein Doppelklick auf ein Video öffnet es sofort.
 
 Alle Änderungen: https://mert.win/vid/changelog.html
 

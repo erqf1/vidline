@@ -1,4 +1,6 @@
 #include "dialogs.h"
+#include "autostart.h"
+#include <QCheckBox>
 #include "defaultapps.h"
 #include "fileicons.h"
 #include <QProcess>
@@ -257,6 +259,15 @@ SettingsDialog::SettingsDialog(QWidget* parent) : QDialog(parent) {
         form->addRow(lblIcons_, icons_);
     }
     v->addLayout(form);
+    // Mit dem System starten: unsichtbar im Hintergrund, damit Videos sofort aufgehen
+    autostart_ = new QCheckBox;
+    autostart_->setChecked(autostart::isOn());
+    connect(autostart_, &QCheckBox::toggled, this, [](bool on) { autostart::setOn(on); });
+    autostartHint_ = new QLabel;
+    autostartHint_->setObjectName("hint");
+    autostartHint_->setWordWrap(true);
+    v->addWidget(autostart_);
+    v->addWidget(autostartHint_);
     markAccent();
     update_ = new QPushButton;
     connect(update_, &QPushButton::clicked, this, &SettingsDialog::checkUpdates);
@@ -336,6 +347,8 @@ void SettingsDialog::retranslate() {
         icons_->setItemText(2, T("fi_dark"));
     }
     ok_->setText(T("ok"));
+    autostart_->setText(T("autostart"));
+    autostartHint_->setText(T("autostart_hint"));
     update_->setText(T("upd_check"));
     keys_->setText(T("shortcuts") + "…");
     plugins_->setText(T("plugins") + "…");

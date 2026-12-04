@@ -757,7 +757,7 @@ void MainWindow::lookShots(const QString& dir) {
     QTimer::singleShot(t + 300, this, [] { QCoreApplication::exit(0); });
 }
 
-// ---------------------------------------------------------------- Stil wie das System (1.19)
+// ---------------------------------------------------------------- Stil wie das System (1.20)
 void MainWindow::lookTest(const QString& dir) {
     silent_ = true;
     audio_->setMuted(true);
