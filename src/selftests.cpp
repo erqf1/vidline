@@ -3,7 +3,9 @@
 // schreiben <ordner>/<name>-ergebnis.txt und Bilder und beenden das Programm mit Exit-Code 1, wenn etwas fehlschlägt.
 #include <QApplication>
 #include <QCoreApplication>
+#include <QComboBox>
 #include <QDir>
+#include <QPalette>
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
@@ -753,4 +755,71 @@ void MainWindow::lookShots(const QString& dir) {
         t += 900;
     }
     QTimer::singleShot(t + 300, this, [] { QCoreApplication::exit(0); });
+}
+
+// ---------------------------------------------------------------- Stil wie das System (1.19)
+void MainWindow::lookTest(const QString& dir) {
+    silent_ = true;
+    audio_->setMuted(true);
+    QDir().mkpath(dir);
+    auto* c = new Checker{dir, "stil"};
+    const QString orig = originalStyleName();
+    c->check("Ohne gespeicherten Stil: Automatisch (bisher gab es nur das alte Aussehen)", look() == "auto" || !qEnvironmentVariable("VIDLINE_LOOK").isEmpty(), look());
+#if defined(Q_OS_WIN)
+    const Skin want = Skin::Fluent;
+#elif defined(Q_OS_LINUX)
+    const Skin want = Skin::Adwaita;
+#else
+    const Skin want = Skin::Classic;
+#endif
+    c->check("Automatisch: Windows 11 unter Windows, GNOME unter Linux", skinFor("auto") == want);
+    auto apply = [this](const QString& l, const QString& th) {
+        setLook(l);
+        setCurrentTheme(th);
+        setAccentColor(QString());
+        applyTheme();
+        resize(1280, 800);
+        pause(400);
+    };
+    apply("classic", "mint");
+    const QString classicSheet = qApp->styleSheet();
+    c->check("Klassisch: Qt-Stil wie beim Start, kein System-Stylesheet", currentStyleName() == orig && !classicSheet.contains("Segoe UI Variable") && !classicSheet.contains("Adwaita"),
+             currentStyleName() + " / " + orig);
+    grab().save(QDir(dir).filePath("stil-klassisch.png"));
+    apply("fluent", "mint");
+    const QString fs = currentStyleName();
+#if defined(Q_OS_WIN)
+    c->check("Windows 11: Qt-Stil windows11 (bzw. windowsvista vor Qt 6.7)", fs == "windows11" || fs == "windowsvista", fs);
+#else
+    c->check("Windows 11 außerhalb von Windows: Fusion", fs == "fusion", fs);
+#endif
+    c->check("Windows 11: Segoe UI Variable, Mica-Grau, Karten Radius 8", qApp->styleSheet().contains("Segoe UI Variable") && currentTheme().bg == QColor("#202020") && qApp->styleSheet().contains("QFrame#card { border-radius: 8px; }"));
+    grab().save(QDir(dir).filePath("stil-windows11.png"));
+    apply("adwaita", "mint");
+    c->check("GNOME: Fusion mit Adwaita-Farben, flache Knöpfe", currentStyleName() == "fusion" && qApp->palette().color(QPalette::Window) == QColor("#222226") && qApp->styleSheet().contains("QPushButton { background: #3a3a3e; border: none; border-radius: 6px;"));
+    grab().save(QDir(dir).filePath("stil-gnome.png"));
+    apply("adwaita", "light");
+    c->check("GNOME hell: Fenster #fafafb", currentTheme().bg == QColor("#fafafb"));
+    grab().save(QDir(dir).filePath("stil-gnome-hell.png"));
+    apply("adwaita", "ocean");
+    c->check("Design Ozean behält seine Farben, bekommt aber Schrift und Formen", currentTheme().bg == QColor("#0a101d") && currentTheme().radius == 6);
+    apply("adwaita", "xp");
+    c->check("Windows XP bleibt unverändert", currentSkin() == Skin::Classic && currentTheme().bg == QColor("#ECE9D8") && currentTheme().radius == 3);
+    // zurück zum alten Design über die Einstellung "Stil"
+    apply("adwaita", "mint");
+    {
+        SettingsDialog dlg(this);
+        connect(&dlg, &SettingsDialog::lookChanged, this, [this](const QString& l) {
+            setLook(l);
+            applyTheme();
+        });
+        auto* box = dlg.findChild<QComboBox*>("lookStyle");
+        c->check("Einstellung Stil mit 4 Möglichkeiten, Klassisch dabei", box && box->count() == 4 && box->itemText(3) == T("look_classic"));
+        if (box) {
+            box->setCurrentIndex(3);
+            pause(200);
+            c->check("Zurück zum alten Design: Stil Klassisch sofort, Qt-Stil und Stylesheet wie vorher", look() == "classic" && currentStyleName() == orig && qApp->styleSheet() == classicSheet);
+        }
+    }
+    c->finish();
 }

@@ -191,7 +191,14 @@ SettingsDialog::SettingsDialog(QWidget* parent) : QDialog(parent) {
     theme_ = new QComboBox;
     for (const Theme& t : themes()) theme_->addItem(t.name, t.id);
     theme_->setCurrentIndex(std::max<int>(0, theme_->findData(currentTheme().id)));
+    // Stil: wie das System (Windows 11 / GNOME) oder Klassisch (altes Design); wirkt sofort, ohne Neustart
+    lblLook_ = new QLabel;
+    look_ = new QComboBox;
+    look_->setObjectName("lookStyle");
+    for (const char* l : {"auto", "fluent", "adwaita", "classic"}) look_->addItem(QString(), QString(l));
+    look_->setCurrentIndex(std::max<int>(0, look_->findData(look())));
     form->addRow(lblLang_, lang_);
+    form->addRow(lblLook_, look_);
     form->addRow(lblTheme_, theme_);
     // Akzentfarbe: Vorgaben, eigene Farbe oder die des Designs
     lblAccent_ = new QLabel;
@@ -290,6 +297,7 @@ SettingsDialog::SettingsDialog(QWidget* parent) : QDialog(parent) {
         emit themeChanged(theme_->currentData().toString());
         markAccent();
     });
+    connect(look_, &QComboBox::currentIndexChanged, this, [this] { emit lookChanged(look_->currentData().toString()); });
     retranslate();
 }
 
@@ -313,6 +321,11 @@ void SettingsDialog::retranslate() {
     setWindowTitle(T("settings"));
     lblLang_->setText(T("language"));
     lblTheme_->setText(T("theme"));
+    lblLook_->setText(T("look"));
+    look_->setItemText(0, T("look_auto"));
+    look_->setItemText(1, "Windows 11");
+    look_->setItemText(2, "GNOME");
+    look_->setItemText(3, T("look_classic"));
     lblAccent_->setText(T("accent"));
     accentCustom_->setText(T("custom_color"));
     accentDefault_->setText(T("theme_color"));

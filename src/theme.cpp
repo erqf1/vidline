@@ -1,5 +1,9 @@
 #include "theme.h"
 #include <QPixmap>
+#include <QApplication>
+#include <QPalette>
+#include <QStyle>
+#include <QStyleFactory>
 #include <QPainter>
 #include <QFile>
 #include <QDir>
@@ -75,8 +79,69 @@ const QList<Theme>& themes() {
     return t;
 }
 
-static QString g_id = "mint", g_accent;
+static QString g_id = "mint", g_accent, g_look = "auto";
 static Theme g_current;  // Design mit eigener Akzentfarbe
+
+// ---------------------------------------------------------------- Stil wie das System (Windows 11 / GNOME)
+Skin skinFor(const QString& look) {
+    if (look == "fluent") return Skin::Fluent;
+    if (look == "adwaita") return Skin::Adwaita;
+    if (look == "classic") return Skin::Classic;
+#if defined(Q_OS_WIN)
+    return Skin::Fluent;
+#elif defined(Q_OS_LINUX)
+    return Skin::Adwaita;
+#else
+    return Skin::Classic;
+#endif
+}
+// XP, Terminal, Minimal und Acryl sind eigene Looks und bleiben unverändert
+static bool skinnable(const Theme& t) { return !t.xp && !t.yt && !t.acryl && t.id != "terminal"; }
+Skin currentSkin() { return skinnable(currentTheme()) ? skinFor(g_look) : Skin::Classic; }
+QString look() { return g_look; }
+
+// Akzent lesbar machen: im Hellen abdunkeln, im Dunkeln aufhellen (wie Windows mit Akzent hell/dunkel)
+static QColor readableAccent(QColor c, bool dark) {
+    auto lum = [](const QColor& x) { return (0.2126 * x.red() + 0.7152 * x.green() + 0.0722 * x.blue()) / 255.0; };
+    for (int i = 0; i < 12; ++i) {
+        const double l = lum(c);
+        if (dark ? l >= 0.62 : l <= 0.42) break;
+        const int to = dark ? 255 : 0;
+        c = QColor(c.red() + (to - c.red()) / 10, c.green() + (to - c.green()) / 10, c.blue() + (to - c.blue()) / 10);
+    }
+    return c;
+}
+
+// Farben, Schrift und Radius des System-Stils; Farben nur für Mint (Standard) und Hell, die anderen Designs behalten ihre
+static void applySkin(Theme& t, Skin sk) {
+    if (sk == Skin::Classic) return;
+    const bool dark = t.bg.lightness() < 128;
+    if (t.id == "mint" || t.id == "light") {
+        auto set = [&](const char* bg, const char* panel, const char* panel2, const char* border, const char* text, const char* muted,
+                       const char* hover, const char* tl, const char* video) {
+            t.bg = QColor(bg); t.panel = QColor(panel); t.panel2 = QColor(panel2); t.border = QColor(border); t.text = QColor(text);
+            t.muted = QColor(muted); t.hover = QColor(hover); t.timeline = QColor(tl); t.video = QColor(video);
+        };
+        if (sk == Skin::Fluent) {
+            if (dark) set("#202020", "#2b2b2b", "#2d2d2d", "#3a3a3a", "#ffffff", "#c5c5c5", "#383838", "#1c1c1c", "#000000");
+            else set("#f3f3f3", "#fbfbfb", "#fdfdfd", "#e5e5e5", "#1b1b1b", "#5d5d5d", "#eaeaea", "#ebebeb", "#111111");
+        } else {
+            if (dark) set("#222226", "#2e2e32", "#3a3a3e", "#3c3c40", "#ffffff", "#b6b6b9", "#444448", "#1d1d20", "#000000");
+            else set("#fafafb", "#ffffff", "#e8e8ea", "#dcdcdf", "#2e2e33", "#6c6c71", "#dedee1", "#ffffff", "#111111");
+        }
+    }
+    t.accent = readableAccent(t.accent, dark);
+    t.accentText = (0.2126 * t.accent.red() + 0.7152 * t.accent.green() + 0.0722 * t.accent.blue()) / 255.0 > 0.62 ? QColor("#0f0f0f") : QColor("#ffffff");
+    if (sk == Skin::Fluent) {
+        t.font = "'Segoe UI Variable Text','Segoe UI',sans-serif";
+        t.fontPx = 14;
+        t.radius = 4;
+    } else {
+        t.font = "'Adwaita Sans','Cantarell','Inter','Noto Sans','Ubuntu','DejaVu Sans',sans-serif";
+        t.fontPx = 14;
+        t.radius = 6;
+    }
+}
 
 static void rebuildCurrent() {
     g_current = themes().first();
@@ -88,6 +153,76 @@ static void rebuildCurrent() {
         // Schrift auf der Akzentfläche: dunkel auf hellen Farben, sonst weiß
         g_current.accentText = c.lightnessF() > 0.62 ? QColor("#0f0f0f") : QColor("#ffffff");
     }
+    if (skinnable(g_current)) applySkin(g_current, skinFor(g_look));
+}
+
+void setLook(const QString& l) {
+    g_look = (l == "fluent" || l == "adwaita" || l == "classic") ? l : "auto";
+    rebuildCurrent();
+}
+
+static QString g_origStyle, g_curStyle;
+static QPalette g_origPalette;
+static bool g_styled = false;  // wurde Qt-Stil oder Palette schon geändert?
+static void captureOriginal() {
+    if (!g_origStyle.isEmpty()) return;
+    g_origStyle = qApp->style()->name();
+    if (g_origStyle.isEmpty()) g_origStyle = qApp->style()->objectName();
+    if (g_origStyle.isEmpty()) g_origStyle = "fusion";
+    g_origStyle = g_origStyle.toLower();
+    g_origPalette = qApp->palette();
+    g_curStyle = g_origStyle;
+}
+QString originalStyleName() {
+    captureOriginal();
+    return g_origStyle;
+}
+QString currentStyleName() {
+    captureOriginal();
+    return g_curStyle;
+}
+void applyAppStyle(const Theme& t) {
+    captureOriginal();
+    const Skin sk = currentSkin();
+    if (sk == Skin::Classic && !g_styled) return;  // nie umgestellt: alles bleibt exakt wie bisher
+    QString want = g_origStyle;
+    if (sk == Skin::Fluent) {
+        const QStringList keys = QStyleFactory::keys();
+        want = keys.contains("windows11", Qt::CaseInsensitive) ? "windows11" : keys.contains("windowsvista", Qt::CaseInsensitive) ? "windowsvista" : "fusion";
+    } else if (sk == Skin::Adwaita) {
+        want = "fusion";
+    }
+    if (g_curStyle.compare(want, Qt::CaseInsensitive) != 0) {
+        if (QStyle* st = QStyleFactory::create(want)) {
+            qApp->setStyle(st);
+            g_curStyle = want.toLower();
+        }
+    }
+    if (sk == Skin::Classic) {
+        qApp->setPalette(g_origPalette);
+    } else {
+        QPalette pal = qApp->style()->standardPalette();
+        pal.setColor(QPalette::Window, t.bg);
+        pal.setColor(QPalette::WindowText, t.text);
+        pal.setColor(QPalette::Base, t.panel2);
+        pal.setColor(QPalette::AlternateBase, t.panel);
+        pal.setColor(QPalette::Text, t.text);
+        pal.setColor(QPalette::Button, t.panel2);
+        pal.setColor(QPalette::ButtonText, t.text);
+        pal.setColor(QPalette::ToolTipBase, t.panel);
+        pal.setColor(QPalette::ToolTipText, t.text);
+        pal.setColor(QPalette::PlaceholderText, t.muted);
+        pal.setColor(QPalette::Highlight, t.accent);
+        pal.setColor(QPalette::HighlightedText, t.accentText);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+        pal.setColor(QPalette::Accent, t.accent);
+#endif
+        pal.setColor(QPalette::Disabled, QPalette::Text, t.muted);
+        pal.setColor(QPalette::Disabled, QPalette::WindowText, t.muted);
+        pal.setColor(QPalette::Disabled, QPalette::ButtonText, t.muted);
+        qApp->setPalette(pal);
+    }
+    g_styled = true;
 }
 
 const Theme& currentTheme() {
@@ -247,6 +382,79 @@ QProgressBar::chunk { background: @accent@; border-radius: @r6@px; }
 QSplitter::handle { background: transparent; }
 QSplitter::handle:hover { background: @accent@; border-radius: 2px; }
 )";
+    // Stil wie das System: Formen von Windows 11 bzw. GNOME auf das normale Aussehen
+    const Skin sk = skinnable(t) ? skinFor(g_look) : Skin::Classic;
+    if (sk == Skin::Fluent) {
+        s += R"(
+QLabel#title { font-family: 'Segoe UI Variable Display','Segoe UI',sans-serif; font-size: 20px; font-weight: 600; }
+QFrame#card { border-radius: 8px; }
+QPushButton { border: 1px solid @border@; border-bottom-color: @strong@; border-radius: 4px; padding: 6px 12px; }
+QPushButton:hover { background: @hover@; border-color: @border@; border-bottom-color: @strong@; }
+QPushButton:pressed { color: @muted@; }
+QPushButton:checked { background: @accent@; color: @acctext@; border: 1px solid @accent@; }
+QPushButton#primary { border: 1px solid @accent@; font-weight: 400; }
+QPushButton#play { border: none; border-radius: 20px; }
+QPushButton#paneHeader { border: none; background: transparent; }
+QDoubleSpinBox, QSpinBox, QComboBox, QLineEdit, QPlainTextEdit { border: 1px solid @border@; border-bottom: 1px solid @strong@; border-radius: 4px; }
+QDoubleSpinBox:focus, QSpinBox:focus, QComboBox:focus, QLineEdit:focus, QPlainTextEdit:focus { border-bottom: 2px solid @accent@; }
+QComboBox QAbstractItemView { background: @popup@; border: 1px solid @border@; padding: 4px; selection-background-color: @hover@; selection-color: @text@; }
+QListWidget { background: @panel@; border-radius: 8px; }
+QListWidget::item { border-radius: 4px; }
+QListWidget::item:hover { background: @hover@; }
+QListWidget::item:selected { background: @hover@; color: @text@; }
+QGraphicsView, QScrollArea { border-radius: 8px; }
+QScrollBar::handle:horizontal, QScrollBar::handle:vertical { background: @strong@; }
+QSlider::groove:horizontal { height: 4px; background: @strong@; border-radius: 2px; }
+QSlider::handle:horizontal { width: 12px; height: 12px; margin: -8px 0; background: @accent@; border: 4px solid @thumb@; border-radius: 10px; }
+QToolTip { background: @popup@; color: @text@; border: 1px solid @border@; border-radius: 4px; padding: 6px 8px; }
+QMenu { background: @popup@; border: 1px solid @border@; border-radius: 8px; padding: 4px; }
+QMenu::item { padding: 6px 24px 6px 12px; border-radius: 4px; color: @text@; }
+QMenu::item:selected { background: @hover@; }
+QMenu::separator { height: 1px; background: @border@; margin: 4px 0; }
+QProgressBar { border: none; background: @border@; border-radius: 3px; }
+QProgressBar::chunk { border-radius: 3px; }
+)";
+    } else if (sk == Skin::Adwaita) {
+        s += R"(
+QLabel#title { font-size: 18px; font-weight: 800; }
+QFrame#card { border: 1px solid @border@; border-radius: 12px; }
+QPushButton { background: @panel2@; border: none; border-radius: 6px; padding: 7px 14px; font-weight: 600; }
+QPushButton:hover { background: @hover@; }
+QPushButton:pressed { background: @border@; }
+QPushButton:checked { background: @accent@; color: @acctext@; }
+QPushButton#primary { font-weight: 700; }
+QPushButton#play { border: none; border-radius: 20px; }
+QPushButton#paneHeader { background: transparent; font-weight: 800; }
+QPushButton::menu-indicator { width: 0; image: none; }
+QDoubleSpinBox, QSpinBox, QComboBox, QLineEdit, QPlainTextEdit { background: @panel2@; border: 2px solid transparent; border-radius: 6px; padding: 5px 8px; }
+QDoubleSpinBox:focus, QSpinBox:focus, QComboBox:focus, QLineEdit:focus, QPlainTextEdit:focus { border: 2px solid @accent@; }
+QComboBox QAbstractItemView { background: @popup@; border: 1px solid @border@; padding: 6px; selection-background-color: @hover@; selection-color: @text@; }
+QListWidget { background: @panel@; border: 1px solid @border@; border-radius: 12px; padding: 0; }
+QListWidget::item { border-radius: 0; border-bottom: 1px solid @border@; }
+QListWidget::item:hover { background: @hover@; }
+QListWidget::item:selected { background: @sel@; color: @text@; }
+QGraphicsView, QScrollArea { border-radius: 12px; }
+QScrollBar::handle:horizontal, QScrollBar::handle:vertical { background: @strong@; }
+QSlider::groove:horizontal { height: 6px; background: @border@; border-radius: 3px; }
+QSlider::sub-page:horizontal { background: @accent@; border-radius: 3px; }
+QSlider::handle:horizontal { width: 18px; height: 18px; margin: -6px 0; background: #ffffff; border: 1px solid @strong@; border-radius: 9px; }
+QToolTip { background: @popup@; color: @text@; border: none; border-radius: 6px; padding: 6px 10px; }
+QMenu { background: @popup@; border: 1px solid @border@; border-radius: 12px; padding: 6px; }
+QMenu::item { padding: 7px 24px 7px 12px; border-radius: 6px; color: @text@; }
+QMenu::item:selected { background: @hover@; }
+QMenu::separator { height: 1px; background: @border@; margin: 6px 0; }
+QProgressBar { border: none; background: @panel2@; border-radius: 4px; }
+QProgressBar::chunk { border-radius: 4px; }
+)";
+    }
+    if (sk != Skin::Classic) {
+        const bool dark = t.bg.lightness() < 128;
+        const bool fl = sk == Skin::Fluent;
+        s.replace("@popup@", fl ? (dark ? "#2c2c2c" : "#f9f9f9") : (dark ? "#36363a" : "#ffffff"));
+        s.replace("@strong@", fl ? (dark ? "#9a9a9a" : "#868686") : (dark ? "#6f6f73" : "#a4a4a8"));
+        s.replace("@sel@", dark ? "#4a4a4e" : "#d6d6d9");
+        s.replace("@thumb@", dark ? "#454545" : "#ffffff");
+    }
     if (t.yt) {
         // Minimal: Knöpfe ohne Rahmen (eckig-abgerundet, keine Pillen), ausgewählt = Textfarbe als Fläche
         s += R"(
