@@ -1,6 +1,6 @@
 name: Website-Bilder (Windows 11)
 
-# Nimmt die Bilder für mert.win/vid unter Windows im Stil Windows 11 auf (Qt-Stil windows11, unsichtbar über den
+# Nimmt die Bilder für mert.win/vid unter Windows im Stil Windows 11 auf (Qt-Stil windows11, über den
 # Look-Test) und legt sie als WebP unter website-updates/img-windows/ auf dem Branch ab. Baut und veröffentlicht nichts.
 on:
   workflow_dispatch:
@@ -49,7 +49,7 @@ jobs:
           S="$PWD/out/settings"; mkdir -p "$S/WSoftware"
           printf '[General]\nlanguage=de\n' > "$S/WSoftware/VideoEditor.ini"
           W() { cygpath -w "$1"; }
-          pwsh -NoProfile -Command "\$env:QT_QPA_PLATFORM='offscreen'; \$env:QT_QPA_FONTDIR='C:\Windows\Fonts'; \$env:VIDLINE_SETTINGS='$(W "$S")'; \$env:VIDLINE_DATA='$(W "$PWD/out/data")'; \$p = Start-Process -FilePath '$(W "$PWD/build/Vidline.exe")' -ArgumentList '--looktest','$(W "$PWD/out")' -Wait -PassThru; exit \$p.ExitCode" || true
+          pwsh -NoProfile -Command "\$env:VIDLINE_SETTINGS='$(W "$S")'; \$env:VIDLINE_DATA='$(W "$PWD/out/data")'; \$p = Start-Process -FilePath '$(W "$PWD/build/Vidline.exe")' -ArgumentList '--looktest','$(W "$PWD/out")' -Wait -PassThru; exit \$p.ExitCode" || true
           cat out/stil-ergebnis.txt
       - name: Bilder committen
         shell: bash
