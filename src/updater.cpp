@@ -239,7 +239,7 @@ bool Updater::launchInstaller(const QString& file) {
     if (file.endsWith(".exe", Qt::CaseInsensitive)) {
         // Gleicher Modus und Ordner wie die bestehende Installation; "alle Benutzer" -> Setup fragt nach Adminrechten
         const QString scope = installScope(o_.innoAppId, appDir);
-        s << QString("$p = Start-Process -Wait -PassThru -FilePath %1 -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART',"
+        s << QString("$p = Start-Process -Wait -PassThru -FilePath %1 -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"
                      "'/CLOSEAPPLICATIONS','/FORCECLOSEAPPLICATIONS','%2',%3")
                  .arg(pq(QDir::toNativeSeparators(file)), scope, pq("/DIR=\"" + QDir::toNativeSeparators(appDir) + "\""))
           << QString("\"setup %1 exit=$($p.ExitCode)\" | Out-File -LiteralPath %2 -Encoding utf8").arg(scope, log);

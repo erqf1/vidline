@@ -1,6 +1,6 @@
-**Vidline 1.20.1**
+**Vidline 1.20.2**
 
-- **Dateien bleiben nicht mehr gesperrt:** Mit „Mit dem System starten“ hat Schließen das Video nur versteckt und die Datei offen gelassen – Löschen oder Verschieben ging dann nicht („in Vidline geöffnet“). Jetzt gibt Vidline beim Schließen alle Dateien frei und lädt das Video beim nächsten Öffnen wieder, falls es noch da ist.
+- **Updates ohne Fenster:** Ab jetzt installieren sich Updates still im Hintergrund – kein Installationsfenster mehr, Vidline startet danach von selbst wieder.
 
 Alle Änderungen: https://mert.win/vid/changelog.html
 
