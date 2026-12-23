@@ -69,6 +69,8 @@ private:
     QPushButton *ok_, *update_, *keys_, *plugins_, *defaults_, *accentDefault_, *accentCustom_;
     QCheckBox* autostart_ = nullptr;
     QLabel* autostartHint_ = nullptr;
+    QCheckBox* autoUpdate_ = nullptr;
+    QLabel* autoUpdateHint_ = nullptr;
     QList<QPushButton*> swatches_;
 };
 

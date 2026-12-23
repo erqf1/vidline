@@ -1,4 +1,5 @@
 #include "dialogs.h"
+#include "updater.h"
 #include "autostart.h"
 #include <QCheckBox>
 #include "defaultapps.h"
@@ -268,6 +269,17 @@ SettingsDialog::SettingsDialog(QWidget* parent) : QDialog(parent) {
     autostartHint_->setWordWrap(true);
     v->addWidget(autostart_);
     v->addWidget(autostartHint_);
+    // Updates ohne Nachfrage: im Hintergrund laden, beim Beenden installieren
+    autoUpdate_ = new QCheckBox;
+    autoUpdate_->setObjectName("autoUpdate");
+    autoUpdate_->setChecked(Updater::automatic());
+    autoUpdate_->setEnabled(Updater::canAutomatic());
+    connect(autoUpdate_, &QCheckBox::toggled, this, [](bool on) { Updater::setAutomatic(on); });
+    autoUpdateHint_ = new QLabel;
+    autoUpdateHint_->setObjectName("hint");
+    autoUpdateHint_->setWordWrap(true);
+    v->addWidget(autoUpdate_);
+    v->addWidget(autoUpdateHint_);
     markAccent();
     update_ = new QPushButton;
     connect(update_, &QPushButton::clicked, this, &SettingsDialog::checkUpdates);
@@ -350,6 +362,8 @@ void SettingsDialog::retranslate() {
     autostart_->setText(T("autostart"));
     autostartHint_->setText(T("autostart_hint"));
     update_->setText(T("upd_check"));
+    autoUpdate_->setText(T("upd_auto"));
+    autoUpdateHint_->setText(T(Updater::canAutomatic() ? "upd_auto_hint" : "upd_auto_no"));
     keys_->setText(T("shortcuts") + "…");
     plugins_->setText(T("plugins") + "…");
     defaults_->setText(T("da_menu"));
