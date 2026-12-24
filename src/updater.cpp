@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QMessageBox>
@@ -60,6 +61,73 @@ QString installScope(const QString& appId, const QString& appDir) {
 Updater::Updater(Options o, QObject* parent) : QObject(parent), o_(std::move(o)), net_(new QNetworkAccessManager(this)) {
     // Entwickler-Test: ältere Version vortäuschen / Dialog automatisch bestätigen
     if (qEnvironmentVariableIsSet("UPDATER_FAKE_VERSION")) o_.version = qEnvironmentVariable("UPDATER_FAKE_VERSION");
+    instance_ = this;
+    innoId_ = o_.innoAppId;
+    connect(qApp, &QGuiApplication::commitDataRequest, this, [this] { sessionEnding_ = true; }, Qt::DirectConnection);
+    connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { if (!sessionEnding_) installReady(false); });
+}
+
+bool Updater::automatic() { return canAutomatic() && QSettings().value("update/auto", false).toBool(); }
+void Updater::setAutomatic(bool on) { QSettings().setValue("update/auto", on); }
+
+bool Updater::canAutomatic() {
+    const QString dir = QCoreApplication::applicationDirPath();
+#if defined(Q_OS_WIN)
+    return QFile::exists(dir + "/unins000.exe") ? installScope(innoId_, dir) == "/CURRENTUSER" : dirWritable(dir);
+#elif defined(Q_OS_MACOS)
+    return dirWritable(QDir(dir + "/../../..").absolutePath());
+#else
+    return !dir.startsWith("/usr/") && dirWritable(dir);
+#endif
+}
+
+// Automatisch: laden, ohne etwas zu zeigen. Geht dabei etwas schief, kommt beim nächsten Mal die normale Nachfrage.
+void Updater::fetchQuietly(const QString& url, const QString& name, const QString& tag) {
+    if (readyTag_ == tag) return;
+    const QString dir = QDir::temp().filePath(o_.appName.toLower() + "-update");
+    QDir().mkpath(dir);
+    const QString path = dir + "/" + name;
+    auto file = std::make_shared<QFile>(path);
+    if (!file->open(QIODevice::WriteOnly)) return;
+    installing_ = true;
+    QNetworkRequest req{QUrl(url)};
+    req.setHeader(QNetworkRequest::UserAgentHeader, o_.appName + "/" + o_.version);
+    QNetworkReply* r = net_->get(req);
+    connect(r, &QNetworkReply::readyRead, this, [r, file] { file->write(r->readAll()); });
+    connect(r, &QNetworkReply::finished, this, [this, r, file, path, tag] {
+        r->deleteLater();
+        installing_ = busy_ = false;
+        file->write(r->readAll());
+        const qint64 want = r->header(QNetworkRequest::ContentLengthHeader).toLongLong();
+        const bool ok = r->error() == QNetworkReply::NoError && file->size() > 1024 && (want <= 0 || file->size() == want);
+        file->close();
+        if (!ok) {
+            QFile::remove(path);
+            return;
+        }
+        ready_ = path;
+        readyTag_ = tag;
+        if (!o_.mayRestartNow) return;
+        // Programme im Tray beendet kaum jemand: auf einen guten Moment warten
+        auto* wait = new QTimer(this);
+        connect(wait, &QTimer::timeout, this, [this, wait] {
+            if (ready_.isEmpty()) return wait->deleteLater();
+            if (!automatic() || busy_ || !o_.mayRestartNow()) return;
+            wait->deleteLater();
+            installReady(true);
+            o_.quit ? o_.quit() : QCoreApplication::quit();
+        });
+        wait->start(30000);
+        QMetaObject::invokeMethod(wait, "timeout", Qt::QueuedConnection);
+    });
+}
+
+void Updater::installReady(bool relaunch) {
+    if (ready_.isEmpty() || !automatic()) return;
+    // Nur ein Versuch ohne Nachfrage: Hat es nicht geklappt, fragt das Programm das nächste Mal wieder normal
+    QSettings().setValue("update/autoTried", readyTag_);
+    const QString file = ready_;  // Kopie: launchInstaller() leert ready_
+    launchInstaller(file, relaunch, relaunch ? o_.quietArgs : QStringList());
 }
 
 void Updater::startAutoCheck(int firstDelayMs) {
@@ -113,6 +181,12 @@ void Updater::onRelease(const QJsonObject& rel, bool manual) {
     }
     // "Dieses Update ignorieren": erst bei der nächsten neuen Version wieder melden
     if (!manual && st.value("update/ignored").toString() == tag) return;
+    // Automatisch: ohne Nachfrage laden und beim Beenden installieren
+    if (!manual && automatic() && st.value("update/autoTried").toString() != tag) {
+        QString url;
+        const QString name = pickAsset(rel, &url);
+        if (!name.isEmpty()) return fetchQuietly(url, name, tag);
+    }
     // "Später": erst wieder fragen, wenn eine noch neuere Version erscheint oder zwei Wochen um sind
     if (!manual && st.value("update/later").toString() == tag &&
         QDateTime::currentDateTime() < st.value("update/laterUntil").toDateTime())
@@ -220,7 +294,9 @@ void Updater::download(const QString& url, const QString& name, const QString& p
 }
 
 // Hilfsskript: wartet auf das Ende dieser App, installiert, startet neu
-bool Updater::launchInstaller(const QString& file) {
+bool Updater::launchInstaller(const QString& file, bool relaunch, const QStringList& extraArgs) {
+    ready_.clear();
+    const QStringList again = o_.relaunchArgs + extraArgs;
     const qint64 pid = QCoreApplication::applicationPid();
     qunsetenv("UPDATER_AUTO");  // Test-Hooks nicht an die neu gestartete App vererben
     qunsetenv("UPDATER_FAKE_VERSION");
@@ -229,7 +305,7 @@ bool Updater::launchInstaller(const QString& file) {
     const QString tmp = QFileInfo(file).absolutePath();
 #if defined(Q_OS_WIN)
     QString args;
-    for (const QString& a : o_.relaunchArgs) args += (args.isEmpty() ? "" : ",") + pq(a);
+    for (const QString& a : again) args += (args.isEmpty() ? "" : ",") + pq(a);
     QStringList s;
     const QString log = pq(QDir::toNativeSeparators(tmp + "/update.log"));
     s << "$ErrorActionPreference = 'SilentlyContinue'"
@@ -251,7 +327,7 @@ bool Updater::launchInstaller(const QString& file) {
           << QString("Copy-Item -Path (Join-Path $src.FullName '*') -Destination %1 -Recurse -Force")
                  .arg(pq(QDir::toNativeSeparators(appDir)));
     }
-    s << QString("Start-Process -FilePath %1%2").arg(pq(QDir::toNativeSeparators(exe)),
+    if (relaunch) s << QString("Start-Process -FilePath %1%2").arg(pq(QDir::toNativeSeparators(exe)),
                                                      args.isEmpty() ? QString() : " -ArgumentList " + args);
     const QString script = tmp + "/update.ps1";
     QFile f(script);
@@ -263,7 +339,7 @@ bool Updater::launchInstaller(const QString& file) {
                                                       "Hidden", "-File", QDir::toNativeSeparators(script)});
 #else
     QString args;
-    for (const QString& a : o_.relaunchArgs) args += " " + sq(a);
+    for (const QString& a : again) args += " " + sq(a);
     QStringList s;
     s << "#!/bin/sh" << QString("while kill -0 %1 2>/dev/null; do sleep 0.3; done").arg(pid);
 #if defined(Q_OS_MACOS)
@@ -281,13 +357,13 @@ bool Updater::launchInstaller(const QString& file) {
       << "  else"
       << "    [ -d \"$APP\" ] || mv \"$APP.old\" \"$APP\"; hdiutil detach -quiet \"$MNT\"; open \"$DMG\"; exit 0"
       << "  fi"
-      << "else open \"$DMG\"; exit 0; fi"
-      << "open \"$APP\"" + (args.isEmpty() ? QString() : " --args" + args);
+      << "else open \"$DMG\"; exit 0; fi";
+    if (relaunch) s << "open \"$APP\"" + (args.isEmpty() ? QString() : " --args" + args);
 #else
     if (file.endsWith(".deb")) s << "pkexec apt-get install -y --reinstall " + sq(file);
     else if (file.endsWith(".zst")) s << "pkexec pacman -U --noconfirm " + sq(file);
     else s << "tar xzf " + sq(file) + " --strip-components=1 -C " + sq(appDir);
-    s << "nohup " + sq(exe) + args + " >/dev/null 2>&1 &";
+    if (relaunch) s << "nohup " + sq(exe) + args + " >/dev/null 2>&1 &";
 #endif
     const QString script = tmp + "/update.sh";
     QFile f(script);

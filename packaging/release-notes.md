@@ -1,6 +1,6 @@
-**Vidline 1.20.2**
+**Vidline 1.21.0**
 
-- **Updates ohne Fenster:** Ab jetzt installieren sich Updates still im Hintergrund – kein Installationsfenster mehr, Vidline startet danach von selbst wieder.
+- **Updates automatisch installieren:** Neuer Schalter in den Einstellungen. Vidline lädt neue Versionen dann im Hintergrund und installiert sie beim nächsten Beenden, ohne zu fragen. Der Knopf „Nach Updates suchen“ bleibt.
 
 Alle Änderungen: https://mert.win/vid/changelog.html
 
